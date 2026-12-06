@@ -74,8 +74,23 @@ extends Bendable {
         return this.name;
     }
 
-    public static Macro create(String name) {
+    private static boolean isFishingRodName(String name) {
+        if (name == null) {
+            return false;
+        }
         if (name.startsWith("fishing rod")) {
+            return true;
+        }
+        // 中文/其它语言的宏名也要识别成钓鱼竿宏，否则只会当成普通物品宏（没有回收双击逻辑）
+        if (name.contains("\u9493\u9c7c\u7aff") || name.contains("\u9c7c\u7aff")) {
+            return true;
+        }
+        String normalized = name.toLowerCase().replace(" ", "").replace("_", "");
+        return normalized.contains("fishingrod");
+    }
+
+    public static Macro create(String name) {
+        if (Macro.isFishingRodName(name)) {
             return new FishingRodMacro();
         }
         if (name.startsWith("/")) {

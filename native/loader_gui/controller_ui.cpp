@@ -40,6 +40,32 @@ constexpr int kWindowWidth = static_cast<int>(static_cast<float>(kWidth) * kWind
 constexpr int kWindowHeight = static_cast<int>(static_cast<float>(kHeight) * kWindowScale);
 constexpr float kTransitionSeconds = 0.45f;
 
+// Windows 10's DWM ignores the OpenGL frame buffer alpha channel, so the
+// transparent margin that carries the soft shadow shows up as an opaque black
+// ring. Only Windows 11 composites the per-pixel alpha; older systems get an
+// opaque, region-rounded window instead.
+struct OsVersionInfoExLocal {
+    unsigned long size;
+    unsigned long major;
+    unsigned long minor;
+    unsigned long build;
+    unsigned long platform;
+    wchar_t servicePack[128];
+};
+
+bool runningOnWindows11OrLater() {
+    using RtlGetVersionFn = long(WINAPI*)(OsVersionInfoExLocal*);
+    HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    if (ntdll == nullptr) return false;
+    const auto rtlGetVersion =
+        reinterpret_cast<RtlGetVersionFn>(GetProcAddress(ntdll, "RtlGetVersion"));
+    if (rtlGetVersion == nullptr) return false;
+    OsVersionInfoExLocal info{};
+    info.size = sizeof(info);
+    if (rtlGetVersion(&info) != 0) return false;
+    return info.major > 10 || (info.major == 10 && info.build >= 22000);
+}
+
 // ImGui packs colors as 0xAABBGGRR, not 0xAARRGGBB, so every literal goes
 // through this helper; otherwise the greens and the blue auth card turn beige.
 constexpr ImU32 rgba(int r, int g, int b, int a = 255) {
@@ -122,14 +148,21 @@ bool ControllerUi::createWindow(int showCommand) {
     // Per-pixel alpha through DWM instead of WS_EX_LAYERED: the OpenGL frame
     // buffer carries the alpha channel, so the rounded corners and the soft
     // shadow composite against the desktop exactly like the reference build.
-    const MARGINS margins{-1, -1, -1, -1};
-    DwmExtendFrameIntoClientArea(window_, &margins);
-    DWM_BLURBEHIND blur{};
-    blur.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION;
-    blur.fEnable = TRUE;
-    blur.hRgnBlur = CreateRectRgn(0, 0, -1, -1);
-    DwmEnableBlurBehindWindow(window_, &blur);
-    if (blur.hRgnBlur != nullptr) DeleteObject(blur.hRgnBlur);
+    // Windows 10 ignores that alpha channel, so it gets an opaque window whose
+    // corners are cut out with a window region instead (no black ring).
+    // VAPE_LOADER_OPAQUE_SHELL forces the Windows 10 look for testing.
+    transparentShell_ = runningOnWindows11OrLater() &&
+        std::getenv("VAPE_LOADER_OPAQUE_SHELL") == nullptr;
+    if (transparentShell_) {
+        const MARGINS margins{-1, -1, -1, -1};
+        DwmExtendFrameIntoClientArea(window_, &margins);
+        DWM_BLURBEHIND blur{};
+        blur.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION;
+        blur.fEnable = TRUE;
+        blur.hRgnBlur = CreateRectRgn(0, 0, -1, -1);
+        DwmEnableBlurBehindWindow(window_, &blur);
+        if (blur.hRgnBlur != nullptr) DeleteObject(blur.hRgnBlur);
+    }
     BOOL dark = TRUE;
     DwmSetWindowAttribute(window_, 20, &dark, sizeof(dark));
 
@@ -152,6 +185,17 @@ bool ControllerUi::createWindow(int showCommand) {
         ((workArea.bottom - workArea.top) - kWindowHeight) / 2;
     SetWindowPos(window_, nullptr, windowX, windowY, kWindowWidth, kWindowHeight,
         SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    if (!transparentShell_) {
+        // Windows 10 path: opaque window whose corners are cut away, so the
+        // launcher still looks rounded without depending on the DWM alpha.
+        const UINT windowDpi = GetDpiForWindow(window_);
+        const float logicalRadius = 8.0f * kWindowScale *
+            (static_cast<float>(windowDpi) / 96.0f);
+        const int diameter = static_cast<int>(logicalRadius * 2.0f);
+        HRGN region = CreateRoundRectRgn(0, 0, kWindowWidth + 1,
+            kWindowHeight + 1, diameter, diameter);
+        if (region != nullptr) SetWindowRgn(window_, region, TRUE);
+    }
     glfwShowWindow(glfw_);
     glfwFocusWindow(glfw_);
 
@@ -390,13 +434,15 @@ void ControllerUi::renderFrame() {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
     ImGui::Begin("##vape_loader", nullptr, flags);
     ImDrawList* list = ImGui::GetWindowDrawList();
-    if (maskLeft_ != 0) {
-        list->AddImage(reinterpret_cast<ImTextureID>(static_cast<intptr_t>(maskLeft_)),
-            ImVec2(14.0f, 14.0f), ImVec2(168.0f, 199.0f));
-    }
-    if (maskRight_ != 0) {
-        list->AddImage(reinterpret_cast<ImTextureID>(static_cast<intptr_t>(maskRight_)),
-            ImVec2(699.0f, 308.0f), ImVec2(810.0f, 470.0f));
+    if (transparentShell_) {
+        if (maskLeft_ != 0) {
+            list->AddImage(reinterpret_cast<ImTextureID>(static_cast<intptr_t>(maskLeft_)),
+                ImVec2(14.0f, 14.0f), ImVec2(168.0f, 199.0f));
+        }
+        if (maskRight_ != 0) {
+            list->AddImage(reinterpret_cast<ImTextureID>(static_cast<intptr_t>(maskRight_)),
+                ImVec2(699.0f, 308.0f), ImVec2(810.0f, 470.0f));
+        }
     }
     drawLogo();
     drawPage();
@@ -414,7 +460,7 @@ void ControllerUi::renderFrame() {
     glViewport(0, 0, frameWidth, frameHeight);
     glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
     glClear(GL_COLOR_BUFFER_BIT);
-    vape_ui::DrawBackground(frameWidth, frameHeight, false,
+    vape_ui::DrawBackground(frameWidth, frameHeight, !transparentShell_,
         (scaleX + scaleY) * 0.5f);
     vape_ui::SetAlphaBlend();
     ImGui_ImplGlfwGL2_RenderDrawData(ImGui::GetDrawData());
@@ -934,6 +980,7 @@ void ControllerUi::drawError() {
 }
 
 void ControllerUi::drawTransitionMasks() {
+    if (!transparentShell_) return;
     const double elapsed = std::chrono::duration<double>(
         std::chrono::steady_clock::now() - pageChanged_).count();
     if (elapsed >= kTransitionSeconds || elapsed < 0.0) return;

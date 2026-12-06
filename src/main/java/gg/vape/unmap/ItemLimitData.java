@@ -120,7 +120,43 @@ implements ToggleableListEntry {
     }
 
     private boolean matchesRegisteredItem(ItemStack itemStack) {
-        return Vape.INSTANCE.getItemHelper().matchesItem(this.getName().toLowerCase(), itemStack);
+        if (Vape.INSTANCE.getItemHelper().matchesItem(this.getName().toLowerCase(), itemStack)) {
+            return true;
+        }
+        if (itemStack.isNull() || itemStack.getItem().isNull()) {
+            return false;
+        }
+        return this.matchesDescriptionId(itemStack.getItem());
+    }
+
+    /*
+     * 注册名 / 本地化 id 匹配：允许在列表里直接填 "netherite_pickaxe"、
+     * "minecraft:netherite_pickaxe" 或 "item.minecraft.netherite_pickaxe"，
+     * 不再依赖当前语言下的物品显示名（中文客户端里 "Netherite Pickaxe" 不出现）。
+     */
+    private boolean matchesDescriptionId(Item item) {
+        String entry = this.getName().toLowerCase().replace(' ', '_');
+        if (entry.startsWith("minecraft:")) {
+            entry = entry.substring("minecraft:".length());
+        }
+        if (entry.isEmpty()) {
+            return false;
+        }
+        String descriptionId;
+        try {
+            descriptionId = item.A();
+        }
+        catch (Throwable throwable) {
+            return false;
+        }
+        if (descriptionId == null || descriptionId.isEmpty()) {
+            return false;
+        }
+        String key = descriptionId.toLowerCase().replace(' ', '_');
+        if (key.equals(entry) || key.endsWith("." + entry)) {
+            return true;
+        }
+        return false;
     }
 
     public String getName() {

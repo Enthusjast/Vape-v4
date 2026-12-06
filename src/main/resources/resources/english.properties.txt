@@ -2862,6 +2862,8 @@ disabler.themis_blink.tooltip=Sends a status-only tick packet when no move or he
 extension=Extension
 extension.category.tooltip=Third-party script modules
 
+autotool.blacklist=Blacklist
+autotool.blacklist.tooltip=Items that AutoTool will never select
 
 # AutoLungeSwap (ported from Auto Lunge Swap 1.2.0)
 autolungeswap=AutoLungeSwap
@@ -2883,3 +2885,36 @@ esp.show_hitbox=Show Hitbox
 esp.show_hitbox.tooltip=Shows the current entity hitbox size.\n(HitBoxes expansion visible)\n(3D+ Only)
 esp.show_normal_hitbox=Show Normal Hitbox
 esp.show_normal_hitbox.tooltip=Shows the true entity hitbox size.\n(3D+ Only)
+fishingrodaim=FishingRodAim
+fishingrodaim.tooltip=Switches to the rod, aims and casts.
+fishingrodaim.aim=Aim
+fishingrodaim.aim.tooltip=Aims the fishing rod at the nearest valid target inside the FOV circle before casting
+fishingrodaim.silent_aim=Silent aim
+fishingrodaim.silent_aim.tooltip=Aims without moving your visible view (rotation spoofing through the shared rotation system)
+fishingrodaim.prediction=Prediction
+fishingrodaim.prediction.tooltip=Leads the target with its lateral movement while the bobber is in flight
+fishingrodaim.target_mobs=Target mobs
+fishingrodaim.target_mobs.tooltip=Also aims at hostile/passive mobs instead of players only
+fishingrodaim.quick_mode=Quick mode
+fishingrodaim.quick_mode.tooltip=After the bobber is thrown - hit or not - the original hotbar slot is restored after the restore delay. Turn off to track the bobber, restore on hit and re-cast on miss
+fishingrodaim.auto_retrieve=Auto retrieve
+fishingrodaim.auto_retrieve.tooltip=Reels in and re-casts when the bobber would miss, so far targets still get hit (only when quick mode is off)
+fishingrodaim.range=Range
+fishingrodaim.range.tooltip=Maximum distance used to search for a target
+fishingrodaim.fov=FOV
+fishingrodaim.fov.tooltip=Radius of the target-picking circle around your crosshair (degrees); the target closest to the centre inside the circle is picked
+fishingrodaim.cast_speed=Cast speed
+fishingrodaim.cast_speed.tooltip=Assumed fishing bobber throw speed used by the trajectory solver.\nLower it if casts fall short, raise it if they overshoot high (the default 0.8 matches modern casts)
+fishingrodaim.cast_delay=Cast delay
+fishingrodaim.cast_delay.tooltip=Extra delay between switching to the fishing rod and casting (0 = instant)
+fishingrodaim.restore_delay=Restore delay
+fishingrodaim.restore_delay.tooltip=Delay after the bobber is thrown before switching back to the original hotbar slot (quick mode)
+fishingrodaim.retries=Retries
+fishingrodaim.retries.tooltip=How many times the module re-casts after a missed bobber before giving up
+fishingrodaim.timeout=Timeout
+fishingrodaim.timeout.tooltip=Maximum duration of one cast chain; the module force-restores the slot afterwards (safety net)
+fishingrodaim.rod_slot=Rod slot
+fishingrodaim.rod_slot.tooltip=Which hotbar slot holds the rod: 0 = auto (first rod found), 1-9 = that specific slot
+fishingrodaim.aim_point=Aim point
+fishingrodaim.aim_point.tooltip=Which part of the target the bobber should be aimed at
+fishingrodaim.cast_key=Cast key

@@ -2878,6 +2878,8 @@ disabler.themis_blink.tooltip=出站包断流超过 200 毫秒时补发一条原
 extension=扩展
 extension.category.tooltip=第三方脚本模块
 
+autotool.blacklist=黑名单
+autotool.blacklist.tooltip=自动切换工具永远不会选中的物品
 
 # AutoLungeSwap (ported from Auto Lunge Swap 1.2.0)
 autolungeswap=长矛秒切
@@ -2899,3 +2901,36 @@ esp.show_hitbox=显示碰撞箱
 esp.show_hitbox.tooltip=显示当前实体的碰撞箱大小。\n（显示命中箱扩展）\n（仅 3D+ ）
 esp.show_normal_hitbox=显示正常碰撞箱
 esp.show_normal_hitbox.tooltip=显示真实的实体碰撞箱大小。\n（仅 3D+ ）
+fishingrodaim=鱼竿瞄准
+fishingrodaim.tooltip=切换、瞄准并甩竿
+fishingrodaim.aim=瞄准
+fishingrodaim.aim.tooltip=甩竿前把鱼竿对准 FOV 圈内最近的有效目标
+fishingrodaim.silent_aim=静默瞄准
+fishingrodaim.silent_aim.tooltip=不移动可见视角进行瞄准（通过共享旋转系统做旋转欺骗）
+fishingrodaim.prediction=预判
+fishingrodaim.prediction.tooltip=浮标飞行期间按目标横向移动做提前量
+fishingrodaim.target_mobs=瞄准生物
+fishingrodaim.target_mobs.tooltip=除玩家外也瞄准敌对/被动生物
+fishingrodaim.quick_mode=快速模式
+fishingrodaim.quick_mode.tooltip=浮标甩出后（无论是否命中）在还原延迟后切回原快捷栏槽位。关闭后改为跟踪浮标、命中即切回、未命中则重甩
+fishingrodaim.auto_retrieve=自动收回
+fishingrodaim.auto_retrieve.tooltip=浮标会落空时收回并重甩，较远的目标也能命中（仅在关闭快速模式时生效）
+fishingrodaim.range=距离
+fishingrodaim.range.tooltip=搜索目标使用的最大距离
+fishingrodaim.fov=视场角
+fishingrodaim.fov.tooltip=准星周围的目标选择圆半径（度），圆内最靠近中心的目标会被选中
+fishingrodaim.cast_speed=甩竿速度
+fishingrodaim.cast_speed.tooltip=弹道解算假设的浮标甩出速度。\n打近了调小，打高了调大（默认 0.8 对应现代版本的甩竿）
+fishingrodaim.cast_delay=甩竿延迟
+fishingrodaim.cast_delay.tooltip=切换到鱼竿后到甩竿之间的额外延迟（0 = 立即）
+fishingrodaim.restore_delay=还原延迟
+fishingrodaim.restore_delay.tooltip=浮标甩出后多久切回原快捷栏槽位（快速模式）
+fishingrodaim.retries=重试次数
+fishingrodaim.retries.tooltip=浮标落空后重甩多少次后放弃
+fishingrodaim.timeout=超时
+fishingrodaim.timeout.tooltip=单次甩竿流程的最长时间，超时后强制还原槽位（安全网）
+fishingrodaim.rod_slot=鱼竿槽位
+fishingrodaim.rod_slot.tooltip=鱼竿所在快捷栏槽位：0 = 自动（找到的第一根），1-9 = 指定槽位
+fishingrodaim.aim_point=瞄准部位
+fishingrodaim.aim_point.tooltip=浮标应对准目标的哪个部位
+fishingrodaim.cast_key=甩竿按键

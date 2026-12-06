@@ -23,6 +23,34 @@ extends Macro {
         return new ItemMacroAction(this);
     }
 
+    static boolean matchesItemName(String target, String candidate) {
+        if (target == null || candidate == null) {
+            return false;
+        }
+        String compactTarget = ItemMacro.compactName(target);
+        String compactCandidate = ItemMacro.compactName(candidate);
+        if (compactTarget.isEmpty() || compactCandidate.isEmpty()) {
+            return false;
+        }
+        if (compactCandidate.equals(compactTarget)) {
+            return true;
+        }
+        // item.minecraft.fishing_rod / item.fishingRod.name / minecraft:fishing_rod 都会落在后缀上
+        return compactTarget.length() >= 3 && compactCandidate.endsWith(compactTarget);
+    }
+
+    static String compactName(String value) {
+        String lower = value.toLowerCase();
+        StringBuilder builder = new StringBuilder(lower.length());
+        for (int i = 0; i < lower.length(); ++i) {
+            char c = lower.charAt(i);
+            if (c >= 'a' && c <= 'z' || c >= '0' && c <= '9') {
+                builder.append(c);
+            }
+        }
+        return builder.toString();
+    }
+
     int findHotbarSlot() {
         try {
             for (int hotbarSlot = 0; hotbarSlot < 9; ++hotbarSlot) {
@@ -58,6 +86,27 @@ extends Macro {
                     return hotbarSlot;
                 }
                 if (stackName != null && stackName.equalsIgnoreCase(this.getName())) {
+                    return hotbarSlot;
+                }
+                // 1.8.9 的 unlocalized name 是 item.fishingRod.name 这种驼峰格式，
+                // 1.21 的 description id 是 item.minecraft.fishing_rod，
+                // 显示名又会随语言变化，所以统一压缩成「只保留字母数字」再比。
+                String descriptionId = null;
+                try {
+                    descriptionId = item.A();
+                }
+                catch (Throwable ignored) {}
+                String unlocalizedName = null;
+                try {
+                    unlocalizedName = itemStack.f();
+                }
+                catch (Throwable ignored) {}
+                if (ItemMacro.matchesItemName(this.getName(), registryName)
+                        || ItemMacro.matchesItemName(this.getName(), shortName)
+                        || ItemMacro.matchesItemName(this.getName(), itemName)
+                        || ItemMacro.matchesItemName(this.getName(), stackName)
+                        || ItemMacro.matchesItemName(this.getName(), descriptionId)
+                        || ItemMacro.matchesItemName(this.getName(), unlocalizedName)) {
                     return hotbarSlot;
                 }
             }

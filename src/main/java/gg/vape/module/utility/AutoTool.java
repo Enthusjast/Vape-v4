@@ -10,12 +10,14 @@ import gg.vape.rotation.RotationManager;
 import gg.vape.utils.ItemStackScoreUtil;
 import gg.vape.utils.TimerUtil;
 import gg.vape.value.BooleanValue;
+import gg.vape.value.LimitValue;
 import gg.vape.value.NumberValue;
 import gg.vape.wrapper.impl.InventoryPlayer;
 import gg.vape.wrapper.impl.Item;
 import gg.vape.wrapper.impl.ItemStack;
 import gg.vape.wrapper.impl.Minecraft;
 import gg.vape.wrapper.impl.RayTraceResult;
+import java.util.Collections;
 
 public class AutoTool
 extends Mod {
@@ -29,6 +31,7 @@ extends Mod {
     private TimerUtil swapBackTimer;
     private TimerUtil swapTimer;
     private final BooleanValue swapWeapon = BooleanValue.create(this, "Swap weapon", true, "Swaps to the strongest weapon on your hotbar");
+    private final LimitValue blacklist = LimitValue.create(this, "autotool-blacklist", "Blacklist", LimitValue.BLOCK_LIST_COLOR, Collections.emptyList());
     private final NumberValue swapBackDelay;
     private final BooleanValue requireMouseDown;
     private final NumberValue swapToDelay;
@@ -97,6 +100,10 @@ extends Mod {
         }
     }
 
+    private boolean isBlacklisted(ItemStack itemStack) {
+        return !this.blacklist.getValue().isEmpty() && this.blacklist.isValid(itemStack, false);
+    }
+
     private int findBestToolSlot(boolean includeWeapons) {
         int bestSlot;
         block6: {
@@ -113,6 +120,7 @@ extends Mod {
                 for (int i = 0; i < 9; ++i) {
                     ItemStack itemStack = inventory.c(i);
                     if (itemStack.isNull()) continue;
+                    if (this.isBlacklisted(itemStack)) continue;
                     float score = itemStack.V(rayTraceResult.g(), rayTraceResult.T(), rayTraceResult.a$src$I$8nuo9d());
                     Item item = itemStack.getItem();
                     if (item.isNotNull() && ItemStackScoreUtil.I(item) && ItemStackScoreUtil.K(itemStack)) {
@@ -130,6 +138,7 @@ extends Mod {
             for (int i = 0; i < 9; ++i) {
                 ItemStack itemStack = inventory.c(i);
                 if (itemStack.isNull() || itemStack.getItem().isNull() || !ItemStackScoreUtil.h(itemStack.getItem()) && !ItemStackScoreUtil.I(itemStack.getItem())) continue;
+                if (this.isBlacklisted(itemStack)) continue;
                 float score = (float)ClientSettings.getWeaponDamageScore(itemStack);
                 if (ItemStackScoreUtil.h(itemStack.getItem())) {
                     score = (float)((double)score + 0.01);
@@ -155,7 +164,7 @@ extends Mod {
         this.combatGuard = new InventoryActionGuard(20);
         this.swapWeapon.addDependentValues(this.instantSwap);
         this.swapBack.addDependentValues(this.swapBackDelay);
-        this.addValue(this.swapToDelay, this.swapWeapon, this.instantSwap, this.swapBack, this.swapBackDelay, this.requireMouseDown, this.onlyWhileSneaking, this.notDuringCombat, this.notDuringUse);
+        this.addValue(this.blacklist, this.swapToDelay, this.swapWeapon, this.instantSwap, this.swapBack, this.swapBackDelay, this.requireMouseDown, this.onlyWhileSneaking, this.notDuringCombat, this.notDuringUse);
     }
 
 }

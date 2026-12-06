@@ -95,6 +95,7 @@ private:
     WNDPROC previousProc_{};
     ControllerModel& model_;
     bool glfwInitialized_{};
+    bool transparentShell_{};
     bool imguiInitialized_{};
     bool rendererInitialized_{};
     void* imguiContext_{};
