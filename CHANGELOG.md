@@ -1,5 +1,19 @@
 # 更新日志
 
+## v4.21.67 (2026-12-07)
+
+**新增：Lunar Client 1.21.11 注入支持；修复 1.21.11 上 HUD 通知消失/闪烁与 GUI 双击、卡暂停界面**
+
+### 新增
+
+- **Lunar Client 支持（1.21.11）**：Lunar 的 Knot 类加载器在重映射各阶段会把同一类以不同内部名多次交给 `ClassFileLoadHook`，直接取字节会拿到混淆名版本（`cannot find net.minecraft.class_9779: gez found in ...`），导致初始化卡在阶段 23。现在原生侧用 `ClassFile.this_class` + JVMTI `GetClassSignature` 比对，只接受名字自洽的那一阶段字节；Java 侧读取类字节时校验内部名，不一致则回退到 Lunar 自身的 `bake.zip` 缓存（`~/.lunarclient/offline/multiver/cache/**/bake.zip`）重建 `CtClass`，`RenderWorldPass` 延迟钩子也改为不依赖该类的构造器。
+
+### 修复
+
+- **1.21.11 HUD 通知消失/闪烁**：GUI 批次原先一律绑定到解析出的主渲染目标，在 Lunar（自建合成缓冲）上会画进不参与合成的纹理，在原版上又会落入默认帧缓冲被覆盖。现在 GUI 批次的绑定按当前绑定分流：当前是默认帧缓冲时绑主渲染目标，已是自定义 FBO 时用当前，26.2 保持原行为。
+- **GUI 双击才打开**：Lunar 下鼠标释放状态延迟会让按键绑定 `toggle()` 与「无界面自动打开」同帧各触发一次，加 250ms 去抖。
+- **GUI 卡在原版暂停界面**：`toggle()` 先判断当前屏幕再翻转启用状态，并在打开 GUI 时关闭原版暂停界面，避免「已启用但没接管输入」的僵死状态。
+
 ## v4.21.66 (2026-12-06)
 
 **新增「鱼竿瞄准」(FishingRodAim) 模块；自动选择工具新增黑名单；修复 1.8.9 钓鱼竿宏；加载器在 Windows 10 上去掉黑边**

@@ -178,6 +178,8 @@ public class RenderBatchManager {
             LocalPlayerRotationUtil.resetProjectionMatrix();
         }
         this.withinGuiFlush = true;
+        this.guiFlushNeedsResolvedFramebuffer = !ForgeVersion.MC_26_2.d()
+                && this.isDefaultFramebufferBound();
         this.captureGlBindings();
         this.saveAndPrepareGlState();
         // 26.x: the GUI pass (GuiRenderer.render) binds the main render target;
@@ -232,6 +234,7 @@ public class RenderBatchManager {
         }
         finally {
             this.withinGuiFlush = false;
+            this.guiFlushNeedsResolvedFramebuffer = false;
             this.skipWorldFramebufferBind = previousSkipWorldFramebufferBind;
             this.guiBatches.clear();
             this.lastGuiBuilder = null;
@@ -311,6 +314,11 @@ public class RenderBatchManager {
 
     // 冲刷重入守卫（见 isWithinGuiFlush）
     private boolean withinGuiFlush;
+
+    // GUI 冲刷时若游戏把绘制目标留成了默认帧缓冲（0 号），说明这一帧的实际输出是
+    // Vape 解析出的主渲染目标（原版 1.21.x 的 HUD 阶段就是这样），此时仍需绑回解析目标；
+    // 反之若当前已绑了非 0 的自建合成缓冲（Lunar），就画进当前目标。
+    private boolean guiFlushNeedsResolvedFramebuffer;
 
     private static Throwable propagateThrowable(Throwable throwable) {
         return throwable;
@@ -478,8 +486,24 @@ public class RenderBatchManager {
         this.previousTargetFramebufferId = 0;
     }
 
+    private boolean isDefaultFramebufferBound() {
+        try {
+            return GL11.glGetInteger((int)36006) == 0;
+        }
+        catch (Throwable throwable) {
+            return true;
+        }
+    }
+
     private void bindBatchResources() {
-        int targetFramebufferId = this.skipWorldFramebufferBind ? -1 : this.getTargetFramebufferId();
+        // GUI 批次必须画进当前绑定的帧缓冲（HUD pass 里就是游戏正在合成的那张）。
+        // 只有 26.x 需要绑定自己持有的 framebuffer（GUI pass 结束后游戏把 0 号留作绑定，
+        // RT 管线不显示它）。其它版本若强行改绑解析出的 FBO，会在 Lunar 这类有自建
+        // 合成缓冲的客户端上把 HUD 画到一张不参与合成的纹理里（表现为时隐时现）。
+        boolean bindResolvedTarget = !this.skipWorldFramebufferBind
+                && (!this.withinGuiFlush || ForgeVersion.MC_26_2.d()
+                    || this.guiFlushNeedsResolvedFramebuffer);
+        int targetFramebufferId = bindResolvedTarget ? this.getTargetFramebufferId() : -1;
         if (targetFramebufferId != -1) {
             GL30.glBindFramebuffer((int)36160, (int)targetFramebufferId);
         }

@@ -179,6 +179,12 @@ public class MappingClassBytecodeResolver {
                 }
             }
             inputStream.close();
+            if (!LunarBakedClassCache.nameMatches(byArray2, clazz.getName())) {
+                byte[] byArray3 = LunarBakedClassCache.lookup(clazz.getName());
+                if (byArray3 != null) {
+                    return byArray3;
+                }
+            }
             return byArray2;
         }
         catch (IOException iOException) {

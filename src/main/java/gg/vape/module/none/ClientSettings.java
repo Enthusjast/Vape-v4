@@ -97,6 +97,7 @@ import gg.vape.value.ModeValue;
 import gg.vape.value.NumberValue;
 import gg.vape.value.Value;
 import gg.vape.wrapper.impl.ForgeVersion;
+import gg.vape.wrapper.impl.GuiScreen;
 import gg.vape.wrapper.impl.KeyBinding;
 import gg.vape.wrapper.impl.Minecraft;
 import java.awt.Color;
@@ -153,6 +154,8 @@ extends Mod {
     private static final HashMap<Class<?>, Frame> frameCache;
     public static ToolTips activeTooltips;
     private boolean savedChatKeyState;
+    private long lastBindToggleAtMs;
+    private String lastLoggedScreen = "";
     public static FrameStackManager publicProfilesStack;
     private Frame pendingFrame;
     public static FrameStackManager hudEditorStack;
@@ -276,11 +279,55 @@ extends Mod {
         return false;
     }
 
-    public void toggle() {
-        super.toggle();
-        if (Minecraft.currentScreen().getObject() != null && !Minecraft.currentScreen().isInstance(MappedClasses.u5)) {
-            return;
+    @Override
+    public void onBindActivated() {
+        this.lastBindToggleAtMs = System.currentTimeMillis();
+        super.onBindActivated();
+    }
+
+    private static String screenName(GuiScreen guiScreen) {
+        Object object = guiScreen == null ? null : guiScreen.getObject();
+        return object == null ? "null" : object.getClass().getName();
+    }
+
+    private void logScreenTransitions() {
+        String name = ClientSettings.screenName(Minecraft.currentScreen());
+        if (!name.equals(this.lastLoggedScreen)) {
+            this.lastLoggedScreen = name;
+            Vape.debugLog("[GuiScreen] " + name + " enabled=" + this.isEnabled() + " input=" + this.inputEnabled);
         }
+    }
+
+    private static void closeForeignScreen() {
+        try {
+            Minecraft.vapeInstance.getMappings().U.r(Minecraft.i(), null);
+        }
+        catch (Throwable throwable) {
+            // ignore
+        }
+    }
+
+    public void toggle() {
+        GuiScreen currentScreen = Minecraft.currentScreen();
+        Vape.debugLog("[GuiToggle] enter screen=" + ClientSettings.screenName(currentScreen) + " enabled=" + this.isEnabled() + " input=" + this.inputEnabled);
+        boolean foreignScreen = currentScreen.getObject() != null && !currentScreen.isInstance(MappedClasses.u5);
+        if (foreignScreen) {
+            if (this.isEnabled()) {
+                if (!this.inputEnabled) {
+                    this.inputEnabled = true;
+                    try {
+                        Minecraft.gameSettings().P(this.savedChatKeyState);
+                    }
+                    catch (Throwable throwable) {
+                        // ignore
+                    }
+                }
+                super.toggle();
+                return;
+            }
+            closeForeignScreen();
+        }
+        super.toggle();
         if (this.isEnabled()) {
             Minecraft.R();
             this.savedChatKeyState = Minecraft.gameSettings().m$src$Z$1s8ei5l();
@@ -1086,6 +1133,7 @@ extends Mod {
             this.updateStandaloneState();
         }
         try {
+            this.logScreenTransitions();
             if (Minecraft.currentScreen().getObject() != null) {
                 if (Minecraft.currentScreen().isInstance(MappedClasses.u5) && this.getBind().areBoundInputsDown() && this.inputEnabled) {
                     this.toggle();
@@ -1096,7 +1144,7 @@ extends Mod {
                 if (this.activeStack.equals(sessionSpoofStack) && !Minecraft.currentScreen().isInstance(MappedClasses.u5)) {
                     this.switchFrameStack(mainStack);
                 }
-            } else if (!this.inputEnabled) {
+            } else if (!this.inputEnabled && System.currentTimeMillis() - this.lastBindToggleAtMs > 250L) {
                 if (ForgeVersion.MC_1_16_5.d()) {
                     if (Minecraft.s().Z()) {
                         this.toggle();
